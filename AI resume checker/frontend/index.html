@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Resume Analyzer</title>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #eef2ff, #f8fbff);
+        }
+
+        .container {
+            max-width: 550px;
+            margin: 80px auto;
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.08);
+            text-align: center;
+        }
+
+        h1 {
+            color: #4a6cf7;
+            margin-bottom: 10px;
+        }
+
+        p {
+            color: #666;
+            font-size: 14px;
+        }
+
+        input[type="file"] {
+            margin: 20px 0;
+        }
+
+        button {
+            background: #4a6cf7;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 10px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        button:hover {
+            background: #3a57d6;
+        }
+
+        #result {
+            margin-top: 25px;
+            text-align: left;
+            background: #f4f7ff;
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 14px;
+        }
+
+        .loading {
+            text-align: center;
+            color: #4a6cf7;
+        }
+
+        h3 {
+            margin-top: 15px;
+            color: #333;
+        }
+
+        ul {
+            padding-left: 20px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+    <h1>📄 AI Resume Analyzer</h1>
+    <p>Upload your resume and get AI-powered insights</p>
+
+    <input type="file" id="resumeInput" accept=".pdf">
+    <br>
+
+    <button id="analyzeButton">Analyze Resume</button>
+
+    <div id="result"></div>
+</div>
+
+<script>
+document.getElementById('analyzeButton').addEventListener('click', async function () {
+
+    const fileInput = document.getElementById('resumeInput');
+    const file = fileInput.files[0];
+
+    if (!file) {
+        alert("Please upload a resume!");
+        return;
+    }
+
+    document.getElementById('result').innerHTML = "<p class='loading'>Analyzing... ⏳</p>";
+
+    const formData = new FormData();
+    formData.append("resume", file);
+
+    try {
+        const response = await fetch("http://127.0.0.1:5000/upload", {
+            method: "POST",
+            body: formData
+        });
+
+        const data = await response.json();
+
+        // Clean markdown (remove ```json)
+        let cleanText = data.result.replace(/```json|```/g, '').trim();
+
+        let parsed;
+
+        try {
+            parsed = JSON.parse(cleanText);
+        } catch (e) {
+            document.getElementById('result').innerHTML = data.result;
+            return;
+        }
+
+        document.getElementById('result').innerHTML = `
+            <h3>Skills</h3>
+            <ul>${parsed.skills.map(skill => `<li>${skill}</li>`).join('')}</ul>
+
+            <h3>Score</h3>
+            <p><strong>${parsed.score}/100</strong></p>
+
+            <h3>Suggestions</h3>
+            <ul>${parsed.suggestions.map(s => `<li>${s}</li>`).join('')}</ul>
+        `;
+
+    } catch (error) {
+        document.getElementById('result').innerHTML = "please select a valid resume file and try again.";
+    }
+});
+</script>
+
+</body>
+</html>
